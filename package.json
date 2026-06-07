@@ -1,0 +1,30 @@
+{
+  "name": "cursor-trafficlight",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "tauri": "tauri",
+    "tauri:dev": "powershell -ExecutionPolicy Bypass -File scripts/tauri-dev.ps1",
+    "tauri:build": "powershell -ExecutionPolicy Bypass -File scripts/tauri-build.ps1",
+    "build:exe": "powershell -ExecutionPolicy Bypass -File scripts/with-msvc.ps1 -Command \"npx tauri build --no-bundle\"",
+    "build:wix": "powershell -ExecutionPolicy Bypass -File scripts/install-wix.ps1",
+    "pack:release": "powershell -ExecutionPolicy Bypass -File scripts/pack-release.ps1",
+    "hooks:install": "powershell -ExecutionPolicy Bypass -File hooks/install.ps1"
+  },
+  "dependencies": {
+    "vue": "^3.5.13",
+    "@tauri-apps/api": "^2",
+    "@tauri-apps/plugin-opener": "^2"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.2.1",
+    "typescript": "~5.6.2",
+    "vite": "^6.0.3",
+    "vue-tsc": "^2.1.10",
+    "@tauri-apps/cli": "^2"
+  }
+}
