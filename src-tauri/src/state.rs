@@ -17,6 +17,15 @@ pub enum TrafficStatus {
     Waiting,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum WorkingPhase {
+    Thinking,
+    Generating,
+    #[serde(alias = "executing")]
+    Tooling,
+}
+
 impl Default for TrafficStatus {
     fn default() -> Self {
         Self::Idle
@@ -29,6 +38,8 @@ pub struct TrafficStateFile {
     #[serde(default)]
     pub reason: String,
     #[serde(default)]
+    pub phase: Option<WorkingPhase>,
+    #[serde(default)]
     pub updated_at: Option<DateTime<Utc>>,
     #[serde(default)]
     pub done_at: Option<DateTime<Utc>>,
@@ -39,6 +50,7 @@ impl Default for TrafficStateFile {
         Self {
             status: TrafficStatus::Idle,
             reason: String::new(),
+            phase: None,
             updated_at: None,
             done_at: None,
         }
@@ -50,6 +62,7 @@ impl Default for TrafficStateFile {
 pub struct EffectiveStatus {
     pub status: TrafficStatus,
     pub reason: String,
+    pub working_phase: Option<WorkingPhase>,
     pub is_blinking: bool,
     pub cursor_running: bool,
     pub updated_at: Option<String>,
@@ -140,9 +153,16 @@ pub fn effective_status(
             .map(|t| now - t <= Duration::seconds(WAITING_BLINK_SECONDS))
             .unwrap_or(false);
 
+    let working_phase = if status == TrafficStatus::Working {
+        Some(raw.phase.unwrap_or(WorkingPhase::Thinking))
+    } else {
+        None
+    };
+
     EffectiveStatus {
         status,
         reason,
+        working_phase,
         is_blinking,
         cursor_running,
         updated_at: raw.updated_at.map(|t| t.to_rfc3339()),
@@ -165,5 +185,22 @@ mod tests {
         assert_eq!(parsed.status, TrafficStatus::Working);
         assert_eq!(parsed.reason, "agent working");
         assert!(parsed.updated_at.is_some());
+    }
+
+    #[test]
+    fn parses_state_with_working_phase() {
+        let json = r#"{
+  "status": "working",
+  "reason": "generating",
+  "phase": "generating",
+  "updated_at": "2026-06-06T13:43:49.7275700Z"
+}"#;
+        let parsed: TrafficStateFile = serde_json::from_str(json).unwrap();
+        assert_eq!(parsed.status, TrafficStatus::Working);
+        assert_eq!(parsed.phase, Some(WorkingPhase::Generating));
+
+        let effective = effective_status(&parsed, true, false);
+        assert_eq!(effective.status, TrafficStatus::Working);
+        assert_eq!(effective.working_phase, Some(WorkingPhase::Generating));
     }
 }

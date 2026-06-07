@@ -14,11 +14,14 @@ New-Item -ItemType Directory -Force -Path $trafficlightHooksDir | Out-Null
 
 $sourceFiles = @(
     "trafficlight-common.ps1",
-    "working.ps1",
+    "thinking.ps1",
+    "generating.ps1",
+    "tooling.ps1",
+    "pre-tool.ps1",
     "waiting.ps1",
     "stop.ps1",
-    "after-response.ps1",
-    "idle.ps1"
+    "idle.ps1",
+    "session-end.ps1"
 )
 foreach ($file in $sourceFiles) {
     Copy-Item -Path (Join-Path $ProjectRoot "hooks\$file") -Destination (Join-Path $trafficlightHooksDir $file) -Force
@@ -27,13 +30,15 @@ foreach ($file in $sourceFiles) {
 $hookMap = @{
     workspaceOpen          = "idle.ps1"
     sessionStart           = "idle.ps1"
-    sessionEnd             = "idle.ps1"
-    beforeSubmitPrompt     = "working.ps1"
-    preToolUse             = "working.ps1"
-    postToolUse            = "working.ps1"
-    subagentStart          = "working.ps1"
-    afterAgentResponse     = "after-response.ps1"
+    sessionEnd             = "session-end.ps1"
+    beforeSubmitPrompt     = "thinking.ps1"
+    afterAgentThought      = "generating.ps1"
+    preToolUse             = "pre-tool.ps1"
+    postToolUse            = "thinking.ps1"
+    subagentStart          = "thinking.ps1"
+    afterAgentResponse     = "generating.ps1"
     beforeShellExecution   = "waiting.ps1"
+    afterShellExecution    = "thinking.ps1"
     beforeMCPExecution     = "waiting.ps1"
     stop                   = "stop.ps1"
 }

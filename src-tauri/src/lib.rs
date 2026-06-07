@@ -21,6 +21,7 @@ fn get_status(handle: tauri::AppHandle) -> EffectiveStatus {
         .unwrap_or_else(|_| EffectiveStatus {
             status: state::TrafficStatus::Idle,
             reason: "lock poisoned".into(),
+            working_phase: None,
             is_blinking: false,
             cursor_running: false,
             updated_at: None,
@@ -57,7 +58,10 @@ fn start_tick_loop<R: Runtime>(app: AppHandle<R>, status_arc: Arc<Mutex<Effectiv
         let raw = state::read_state_file();
         let effective = state::effective_status(&raw, previous.cursor_running, false);
 
-        if effective.status != previous.status || effective.is_blinking != previous.is_blinking {
+        if effective.status != previous.status
+            || effective.is_blinking != previous.is_blinking
+            || effective.working_phase != previous.working_phase
+        {
             if let Ok(mut guard) = status_arc.lock() {
                 *guard = effective.clone();
             }
@@ -83,6 +87,7 @@ fn setup_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
                 if let Some(window) = app.get_webview_window("main") {
                     let _ = window.show();
                     let _ = window.set_focus();
+                    let _ = app.emit("window-shown", ());
                 }
             }
             "hide" => {
@@ -109,6 +114,7 @@ fn setup_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
                     } else {
                         let _ = window.show();
                         let _ = window.set_focus();
+                        let _ = app.emit("window-shown", ());
                     }
                 }
             }
@@ -139,6 +145,7 @@ pub fn run() {
                     .unwrap_or_else(|_| EffectiveStatus {
                         status: state::TrafficStatus::Idle,
                         reason: String::new(),
+                        working_phase: None,
                         is_blinking: false,
                         cursor_running: false,
                         updated_at: None,
@@ -150,7 +157,10 @@ pub fn run() {
             let app_handle = app.handle().clone();
             let status_for_loop = Arc::clone(&status_arc);
             thread::spawn(move || {
-                while notify_rx.recv().is_ok() {
+                while let Ok(notify) = notify_rx.recv() {
+                    if matches!(notify, monitor::MonitorNotify::ShowMarquee) {
+                        let _ = app_handle.emit("window-shown", ());
+                    }
                     if let Ok(status) = status_for_loop.lock().map(|s| s.clone()) {
                         emit_and_sync(&app_handle, &status);
                     }

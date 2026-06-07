@@ -1,8 +1,18 @@
 import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
+import path from "node:path";
 
-// @ts-expect-error process is a nodejs global
 const host = process.env.TAURI_DEV_HOST;
+const root = process.cwd();
+
+function shouldWatchFile(filePath: string): boolean {
+  const relative = path.relative(root, filePath).replace(/\\/g, "/");
+  if (!relative || relative.startsWith("..")) return false;
+  if (relative === "index.html") return true;
+  if (relative === "vite.config.ts") return true;
+  if (relative.startsWith("src/")) return true;
+  return false;
+}
 
 // https://vite.dev/config/
 export default defineConfig(async () => ({
@@ -26,8 +36,8 @@ export default defineConfig(async () => ({
         }
       : undefined,
     watch: {
-      // 3. tell Vite to ignore watching `src-tauri`
-      ignored: ["**/src-tauri/**"],
+      // 只监听前端源码，避免 Cursor 打开工作区时写入 .cursor/ 等文件触发整页重载
+      ignored: (watchPath) => !shouldWatchFile(watchPath),
     },
   },
 }));
